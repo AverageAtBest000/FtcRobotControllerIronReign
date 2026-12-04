@@ -2,9 +2,14 @@ package org.firstinspires.ftc.teamcode.robots.Catapultabot.Subsystems;
 
 import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
+import com.qualcomm.hardware.bosch.BNO055IMU;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.IMU;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 import java.util.Collections;
 import java.util.Map;
@@ -17,6 +22,9 @@ public class MeccanumDrive implements Subsystem
     private double flp, frp, blp, brp;
 
     public boolean driving = false;
+
+    private final IMU heading;
+    public static boolean isFieldCentric = true;
 
     public MeccanumDrive(HardwareMap controller)
     {
@@ -33,6 +41,15 @@ public class MeccanumDrive implements Subsystem
 
         fleft.setDirection(DcMotor.Direction.REVERSE);
         bleft.setDirection(DcMotor.Direction.REVERSE);
+
+        heading = controller.get(IMU.class, "measurur");
+        IMU.Parameters params = new IMU.Parameters(
+                new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.FORWARD,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
+                )
+        );
+        heading.initialize(params);
     }
 
     //Sets motor power based on controll input+maths to drive
@@ -54,6 +71,22 @@ public class MeccanumDrive implements Subsystem
             blp = bl/max;
             brp = br/max;
     }
+    public void driveFieldCentric(double forward, double strafe, double turn){
+        double headCur = getHeading();
+
+        double newF = strafe * Math.sin(-headCur) + forward * Math.cos(-headCur);
+        double newS = strafe * Math.cos(-headCur) - forward * Math.sin(-headCur);
+
+        drive(newF, newS, turn);
+    }
+
+    public double getHeading(){
+        return heading.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+    }
+    public void resetHeading(){
+        heading.resetYaw();
+    }
+
     public void setPower(double f, double s, double t){
         forward = f;
         strafe = s;
@@ -61,13 +94,15 @@ public class MeccanumDrive implements Subsystem
     }
 
     @Override
-    public void readSensors() {
-        return;
-    }
+    public void readSensors() {return;}
 
     @Override
     public void calc(Canvas fieldOverlay) {
-        drive(forward, strafe, turn);
+        if(isFieldCentric) {
+            driveFieldCentric(forward, strafe, turn);
+        }else {
+            drive(forward, strafe, turn);
+        }
         driving = flp != 0 || frp != 0 || blp !=0 || brp != 0;
     }
 

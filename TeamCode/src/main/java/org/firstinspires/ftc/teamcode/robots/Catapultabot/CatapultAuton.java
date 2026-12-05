@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Config(value = "CatapultAuton")
-@Autonomous(name = "Catapultabot", group = "Catapultabot")
+@Autonomous(name = "Catapultabot Auton", group = "Catapultabot")
 public class CatapultAuton extends OpMode {
 
     private Robot robot;

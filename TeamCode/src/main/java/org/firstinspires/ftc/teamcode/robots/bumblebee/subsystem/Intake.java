@@ -23,7 +23,7 @@ public class Intake implements Subsystem{
     public static double goalRPM = 1400;
 
     private double bareTicksPerRev  = 28.0;
-    private double gearRatio = 1.0/3.0;
+    private double gearRatio = 1.0;
     private double ticksPerRev = bareTicksPerRev * gearRatio;
     private double ticksPerSecond = (ticksPerRev * goalRPM) / 60.0;
 

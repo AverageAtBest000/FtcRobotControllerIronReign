@@ -23,7 +23,6 @@ public class Robot implements Subsystem{
     private boolean driveRobotCentric = true;
 
     public final Intake intake;
-    private boolean hasSlave = false;
 
     public final Flywheel flywheel;
 
@@ -39,7 +38,7 @@ public class Robot implements Subsystem{
 
     public Robot(HardwareMap hardwareMap){
 
-        intake = new Intake(hardwareMap, hasSlave);
+        intake = new Intake(hardwareMap);
         driveTrain = new DriveTrain(hardwareMap, Pose, driveRobotCentric);
         flywheel = new Flywheel(hardwareMap);
         ramp = new Ramp(hardwareMap);

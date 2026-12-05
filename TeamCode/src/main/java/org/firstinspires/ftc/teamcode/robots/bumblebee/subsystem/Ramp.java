@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem;
 
+import static org.firstinspires.ftc.teamcode.robots.r2v2.util.Utils.servoNormalize;
+
 import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -15,8 +17,8 @@ public class Ramp implements Subsystem{
     private final Servo ramp;
 
     // SERVO POSITIONS (TUNE IN DASHBOARD)
-    public static double loweredPosition = 0.0;
-    public static double raisedPosition = 1.0;
+    public static double loweredPosition = 1700.0;
+    public static double raisedPosition = 899.0;
 
     // RAMP STATES
     public static enum Behavior {
@@ -53,7 +55,7 @@ public class Ramp implements Subsystem{
 
     @Override
     public void act(){
-        ramp.setPosition(rampPosition);
+        ramp.setPosition(servoNormalize(rampPosition));
     }
 
     @Override

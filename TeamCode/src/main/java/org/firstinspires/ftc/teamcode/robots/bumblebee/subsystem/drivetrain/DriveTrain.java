@@ -5,6 +5,7 @@ import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 
+import com.acmerobotics.roadrunner.TrajectoryActionBuilder;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -83,6 +84,19 @@ public class DriveTrain implements Subsystem {
     public void act() {
         if(behavior != Behavior.TRAJECTORY)
             mecanumDrive.setDrivePowers(powers);
+    }
+
+    public void setAction(Action action){
+        this.action = action;
+        behavior = Behavior.TRAJECTORY;
+    }
+
+    public TrajectoryActionBuilder actionBuilder(Pose2d startPose) {
+        return mecanumDrive.actionBuilder(startPose);
+    }
+
+    public boolean isBusy(){
+        return behavior == Behavior.TRAJECTORY;
     }
 
 

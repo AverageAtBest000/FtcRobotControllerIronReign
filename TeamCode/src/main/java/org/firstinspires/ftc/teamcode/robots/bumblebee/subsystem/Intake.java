@@ -2,122 +2,163 @@ package org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem;
 
 import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.teamcode.robots.bumblebee.util.GangedMotor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Intake driven by two ganged motors ("intake" = leader, "intakeFollower" = follower).
+ * See GangedMotor for how the pair is controlled.
+ *
+ * If "intakeFollower" is not in the robot config, the intake runs on the leader alone.
+ */
 @Config(value = "BumbleBee_Intake")
-public class Intake implements Subsystem{
+public class Intake implements Subsystem {
 
+    // ==================== HARDWARE NAMES ====================
+    public static final String LEADER_NAME = "intake";
+    public static final String FOLLOWER_NAME = "intakeFollower";
 
-    // MOTOR DECLARATION
-    private final DcMotorEx intake;
-    private DcMotorEx intakeSlave;
-    private boolean usingSlave;
+    // Directions are applied at init. Change, then re-init the OpMode.
+    // Set so positive power spins both motors the same way at the rollers.
+    public static boolean leaderReversed = false;
+    public static boolean followerReversed = true;
 
-    // ENCODER CALCULATION VARIABLES
-    public static double goalRPM = 1400;
+    // ==================== SPEED ====================
+    public static double goalRPM = 1000;     // intake (output) RPM
 
-    private double bareTicksPerRev  = 28.0;
-    private double gearRatio = 1.0/3.0;
-    private double ticksPerRev = bareTicksPerRev * gearRatio;
-    private double ticksPerSecond = (ticksPerRev * goalRPM) / 60.0;
+    private static final double BARE_TICKS_PER_REV = 28.0;
+    // Motor revs per intake rev. 3.0 = 3:1 reduction (intake slower than motor).
+    // Confirmed on the robot (3:1 reduction). Tunable live in Dashboard.
+    public static double gearRatio = 3.0;
 
-    //INTAKING STATES
+    // DIAGNOSTIC: if non-zero, INTAKING/EJECTING run at this fixed power (0..1)
+    // instead of the velocity loop. Use it to measure max speed and amps.
+    public static double testPower = 0.0;
+
+    // ==================== VELOCITY LOOP GAINS (tune in Dashboard) ====================
+    public static double kS = 0.0;
+    public static double kV = 1.0 / 2800.0;
+    public static double kP = 0.0005;
+    public static double kI = 0.0;
+    public static boolean readCurrent = true;
+
+    // ==================== STATES ====================
     public static enum Behavior {
         OFF,
         INTAKING,
         EJECTING
     }
-    
+
     private Behavior behavior = Behavior.OFF;
 
-    // TO FLUSH
-    private double intakeVelocity = 0.0;
-    
-    public Intake(HardwareMap hardwareMap, boolean usingSlave){
+    private final GangedMotor motors;
 
-        this.usingSlave = usingSlave;
-        intake = hardwareMap.get(DcMotorEx.class, "intake");
-        intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+    public Intake(HardwareMap hardwareMap) {
+        motors = new GangedMotor(hardwareMap, "intake",
+                LEADER_NAME, direction(leaderReversed),
+                FOLLOWER_NAME, direction(followerReversed));
+    }
 
-
-        if(usingSlave){
-            intakeSlave = hardwareMap.get(DcMotorEx.class, "intakeSlave");
-            intakeSlave.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            intakeSlave.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        }
+    private static DcMotorSimple.Direction direction(boolean reversed) {
+        return reversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD;
     }
 
     @Override
     public void readSensors() {
+        motors.enableCurrentRead(readCurrent);
+        motors.refresh();
     }
 
     @Override
-    public void calc(Canvas fieldOverlay){
+    public void calc(Canvas fieldOverlay) {
+        motors.setGains(kS, kV, kP, kI);
 
-        ticksPerSecond = (ticksPerRev * goalRPM) / 60.0;
-        switch (behavior){
+        double ticksPerSecond = rpmToTicks(goalRPM);
 
+        if (testPower != 0 && behavior != Behavior.OFF) {
+            motors.setPower(behavior == Behavior.INTAKING ? testPower : -testPower);
+            motors.calc();
+            return;
+        }
+
+        switch (behavior) {
             case OFF:
-                intakeVelocity = 0.0;
+                motors.setTargetVelocity(0);
                 break;
-
             case INTAKING:
-                intakeVelocity = ticksPerSecond;
+                motors.setTargetVelocity(ticksPerSecond);
                 break;
-
             case EJECTING:
-                intakeVelocity = -ticksPerSecond;
+                motors.setTargetVelocity(-ticksPerSecond);
                 break;
         }
 
+        motors.calc();
     }
 
     @Override
-    public void act(){
-        intake.setVelocity(intakeVelocity);
-        if(usingSlave) intakeSlave.setVelocity(intakeVelocity);
+    public void act() {
+        motors.flush();
     }
 
     @Override
-    public void stop(){
+    public void stop() {
         behavior = Behavior.OFF;
-        intake.setPower(0.0);
-        if(usingSlave) intakeSlave.setPower(0.0);
+        motors.stop();
     }
 
-    public void setBehavior(Behavior behavior){
+    public void setBehavior(Behavior behavior) {
         this.behavior = behavior;
     }
 
-    public Behavior getBehavior(){
+    public Behavior getBehavior() {
         return behavior;
     }
 
     @Override
-    public void resetStates(){
-        intake.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        
-        if(usingSlave){
-          intakeSlave.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-          intakeSlave.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        }
+    public void resetStates() {
+        behavior = Behavior.OFF;
+    }
+
+    private double rpmToTicks(double rpm) {
+        return rpm * BARE_TICKS_PER_REV * gearRatio / 60.0;
+    }
+
+    private double ticksToRpm(double ticksPerSecond) {
+        return ticksPerSecond * 60.0 / (BARE_TICKS_PER_REV * gearRatio);
     }
 
     @Override
     public Map<String, Object> getTelemetry(boolean debug) {
         Map<String, Object> telemetry = new LinkedHashMap<>();
 
-        telemetry.put("Goal RPM", goalRPM);
-        telemetry.put("Intake RPM", intake.getVelocity() * 60.0 / ticksPerRev);
-        telemetry.put("Intake Slave RPM", (usingSlave)? intakeSlave.getVelocity() * 60.0 / ticksPerRev : null);
+        telemetry.put("Behavior", behavior);
+        telemetry.put("Requested RPM", testPower != 0 && behavior != Behavior.OFF ? "TEST POWER " + testPower : String.format("%.0f", ticksToRpm(motors.getTargetVelocity())));
+        telemetry.put("Motor ticks/s (req/actual)", String.format("%.0f / %.0f", motors.getTargetVelocity(), motors.getLeaderVelocity()));
+        telemetry.put("Actual RPM", String.format("%.0f", ticksToRpm(motors.getLeaderVelocity())));
+        if (motors.hasFollower()) {
+            telemetry.put("Follower RPM", String.format("%.0f", ticksToRpm(motors.getFollowerVelocity())));
+        }
+        telemetry.put("Power", String.format("%.2f%s", motors.getAppliedPower(),
+                motors.isSaturated() ? "  SATURATED" : ""));
+        if (readCurrent) {
+            telemetry.put("Amps (lead/follow/total)", String.format("%.2f / %.2f / %.2f",
+                    motors.getLeaderAmps(), motors.getFollowerAmps(), motors.getTotalAmps()));
+        }
+        if (!motors.hasFollower()) {
+            telemetry.put("Follower", "NOT CONFIGURED (\"" + FOLLOWER_NAME + "\")");
+        }
+        if (motors.isDirectionMismatch()) {
+            telemetry.put("WARNING", "follower turning opposite to leader - flip followerReversed");
+        }
+        if (debug) {
+            telemetry.put("Battery V", String.format("%.2f", motors.getBatteryVoltage()));
+        }
 
         return telemetry;
     }
@@ -126,6 +167,4 @@ public class Intake implements Subsystem{
     public String getTelemetryName() {
         return "Intake";
     }
-
 }
-

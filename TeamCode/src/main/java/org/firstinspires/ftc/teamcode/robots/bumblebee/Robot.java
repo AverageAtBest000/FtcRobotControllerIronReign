@@ -34,7 +34,7 @@ public class Robot implements Subsystem{
     private final List<Subsystem> subsystems = new ArrayList<>();
     public static double startPosX = 60.0;
     public static double startPozY = -12.0;
-    public static double startHeading = 0.0; 
+    public static double startHeading = Math.PI;
 
     public Pose2d Pose = new Pose2d(startPosX, startPozY, startHeading);
 

@@ -24,10 +24,10 @@ public class BumblebeeAuton extends OpMode {
     public static double INTAKE_GARDEN_X = 60.0;
     public static double INTAKE_GARDEN_Y =  -60.0;
 
-    public static double LAUNCH_MIDPOINT_X = -24.0;
-    public static double LAUNCH_MIDPOINT_Y = -30.0;
+    public static double LAUNCH_MIDPOINT_X = -44.0;
+    public static double LAUNCH_MIDPOINT_Y = -32.0;
 
-    public static double LAUNCH_AFTER_TIP_X = -30.0;
+    public static double LAUNCH_AFTER_TIP_X = -34.0;
 
     public static double LAUNCH_AFTER_TIP_Y = -12.0;
 
@@ -59,6 +59,7 @@ public class BumblebeeAuton extends OpMode {
                 if (!pathStarted) {
                     Pose2d current = robot.driveTrain.getPose();
                     robot.driveTrain.setAction(robot.driveTrain.actionBuilder(current)
+                            .strafeTo(new Vector2d(50, current.position.y))
                             .strafeToLinearHeading(new Vector2d(INTAKE_GARDEN_X, INTAKE_GARDEN_Y), Math.toRadians(-90))
                             .build());
                     pathStarted = true;

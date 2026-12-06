@@ -32,10 +32,12 @@ public class Flywheel implements Subsystem{
     public static long spinUpTimeout_ms = 2000L;
     public static double idlePercent = 0.5;
 
-    private double bareTicksPerRev  = 28.0;
-    private double gearRatio = 30.0/48;
-    private double ticksPerRev = bareTicksPerRev * gearRatio;
-    private double ticksPerSecond = (ticksPerRev * goalRPM) / 60.0;
+    private static final double BARE_TICKS_PER_REV = 28.0;
+    // Motor revs per flywheel rev. 48/30 = motor turns 1.6x per flywheel turn.
+    // goalRPM 2750 was tuned with this ratio (52a1c70c). Tunable live in Dashboard.
+    public static double gearRatio = 48.0 / 30.0;
+    private double ticksPerSecond = 0;
+    private double measuredTicksPerSecond = 0;
 
     public static double feedPower = 1.0;
     private double currentFeedPower = 0;
@@ -72,7 +74,9 @@ public class Flywheel implements Subsystem{
 
     @Override
     public void calc(Canvas fieldOverlay) {
-        currentRPM = (flywheel.getVelocity() * 60.0) / ticksPerRev;
+        double ticksPerRev = BARE_TICKS_PER_REV * gearRatio;
+        measuredTicksPerSecond = flywheel.getVelocity();
+        currentRPM = (measuredTicksPerSecond * 60.0) / ticksPerRev;
 
         switch(behavior){
             case STOPPED:
@@ -175,6 +179,7 @@ public class Flywheel implements Subsystem{
         telemetry.put("Behavior: ", behavior);
         telemetry.put("Flywheel RPM: ", currentRPM);
         telemetry.put("Goal RPM: ", goalRPM);
+        telemetry.put("Motor ticks/s (req/actual): ", String.format("%.0f / %.0f", ticksPerSecond, measuredTicksPerSecond));
         telemetry.put("Feeding: ", feeding);
 
         return telemetry;

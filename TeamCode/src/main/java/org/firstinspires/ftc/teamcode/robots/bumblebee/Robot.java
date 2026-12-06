@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.robots.bumblebee;
 
 import com.acmerobotics.dashboard.canvas.Canvas;
-import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import com.acmerobotics.roadrunner.Pose2d;
@@ -18,7 +17,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-@Config(value = "BumblebeeRobot")
 public class Robot implements Subsystem{
 
     public final DriveTrain driveTrain;
@@ -32,9 +30,10 @@ public class Robot implements Subsystem{
     public final Ramp ramp;
 
     private final List<Subsystem> subsystems = new ArrayList<>();
-    public static double startPosX = 60.0;
-    public static double startPozY = -12.0;
-    public static double startHeading = Math.PI;
+
+    public static double startPosX = 0.0;
+    public static double startPozY = 0.0;
+    public static double startHeading = 0.0; 
 
     public Pose2d Pose = new Pose2d(startPosX, startPozY, startHeading);
 

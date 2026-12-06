@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.robots.bumblebee;
 
 import com.acmerobotics.dashboard.canvas.Canvas;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import com.acmerobotics.roadrunner.Pose2d;
@@ -86,11 +87,23 @@ public class Robot implements Subsystem{
             subsystem.resetStates();
     }
 
-    public void updateTelemetry(Telemetry telemetry) {
+    /**
+     * Sends subsystem telemetry to the Driver Station AND, if packet is not null,
+     * to FTC Dashboard. The caller must still send the packet with
+     * FtcDashboard.getInstance().sendTelemetryPacket(packet).
+     */
+    public void updateTelemetry(Telemetry telemetry, TelemetryPacket packet) {
         for (Subsystem subsystem : subsystems)
-            for (Map.Entry<String, Object> entry : subsystem.getTelemetry(false).entrySet())
-                telemetry.addData(subsystem.getTelemetryName() + " " + entry.getKey(), entry.getValue());
+            for (Map.Entry<String, Object> entry : subsystem.getTelemetry(false).entrySet()) {
+                String key = subsystem.getTelemetryName() + " " + entry.getKey();
+                telemetry.addData(key, entry.getValue());
+                if (packet != null) packet.put(key, entry.getValue());
+            }
         telemetry.update();
+    }
+
+    public void updateTelemetry(Telemetry telemetry) {
+        updateTelemetry(telemetry, null);
     }
 
     @Override

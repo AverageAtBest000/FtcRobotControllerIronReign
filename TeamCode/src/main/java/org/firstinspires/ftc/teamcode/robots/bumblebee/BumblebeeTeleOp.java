@@ -2,7 +2,8 @@ package org.firstinspires.ftc.teamcode.robots.bumblebee;
 
 
 
-import com.acmerobotics.dashboard.canvas.Canvas;
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -18,13 +19,17 @@ public class BumblebeeTeleOp extends OpMode {
       driverControls = new DriverControls(robot, gamepad1);
     }
 
-    @Override 
+    @Override
     public void loop(){
+        TelemetryPacket packet = new TelemetryPacket();
+
         robot.readSensors();
         driverControls.update();
-        robot.calc(new Canvas());
+        robot.calc(packet.fieldOverlay());
         robot.act();
-        robot.updateTelemetry(telemetry);
+        robot.updateTelemetry(telemetry, packet);
+
+        FtcDashboard.getInstance().sendTelemetryPacket(packet);
     }
 
     @Override

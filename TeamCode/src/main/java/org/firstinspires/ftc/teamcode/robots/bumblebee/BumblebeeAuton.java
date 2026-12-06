@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.robots.bumblebee;
 
-import com.acmerobotics.dashboard.canvas.Canvas;
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -66,12 +67,17 @@ public class BumblebeeAuton extends OpMode {
                 break;
         }
 
+        TelemetryPacket packet = new TelemetryPacket();
+
         robot.readSensors();
-        robot.calc(new Canvas());
+        robot.calc(packet.fieldOverlay());
         robot.act();
 
         telemetry.addData("Stage", stage);
-        telemetry.update();
+        packet.put("Stage", stage);
+        robot.updateTelemetry(telemetry, packet);
+
+        FtcDashboard.getInstance().sendTelemetryPacket(packet);
     }
 
     @Override

@@ -20,6 +20,7 @@ import com.acmerobotics.roadrunner.Vector2d;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.AxesOrder;
 import org.firstinspires.ftc.robotcore.external.navigation.AxesReference;
+import org.firstinspires.ftc.teamcode.Drawing;
 import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Subsystem;
 
 import java.util.LinkedHashMap;
@@ -60,7 +61,10 @@ public class DriveTrain implements Subsystem {
     }
 
     @Override
-    public void calc(Canvas fieldOverlay) {  
+    public void calc(Canvas fieldOverlay) {
+        fieldOverlay.setStroke("#3F51B5");
+        Drawing.drawRobot(fieldOverlay, getPose());
+
         
         switch (behavior) {
             case MANUAL:

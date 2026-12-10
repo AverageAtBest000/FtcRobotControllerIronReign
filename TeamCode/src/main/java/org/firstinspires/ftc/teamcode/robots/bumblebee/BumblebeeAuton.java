@@ -1,87 +1,150 @@
-package org.firstinspires.ftc.teamcode.robots.bumblebee;
+package org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.drivetrain;
 
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
+import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.util.ElapsedTime;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
+import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.PoseVelocity2d;
+import com.acmerobotics.roadrunner.TrajectoryActionBuilder;
+import com.acmerobotics.roadrunner.Vector2d;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Flywheel;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.teamcode.Drawing;
+import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Subsystem;
 
-@Config(value = "BumblebeeAuton")
-@Autonomous(name = "BumbleBee", group = "BumbleBee")
-public class BumblebeeAuton extends OpMode {
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-    public static double driveDelay_ms = 0;
-    public static double drivePower = 0.25;
-    public static double driveTime_ms = 250;
-    public static double shootTimeout_ms = 6000;
-    private enum Stage { SHOOT, WAIT, DRIVE, DONE }
+@Config(value = "BumbleBee_DriveTrain")
+public class DriveTrain implements Subsystem {
+    //  SET TO FALSE FOR FIELD CENTRIC
+    public boolean isRobotCentric;
 
-    private Robot robot;
-    private Stage stage = Stage.SHOOT;
-    private final ElapsedTime timer = new ElapsedTime();
+    // ======================= DRIVE DECLARATIONS =====================================
+    private final MecanumDrive mecanumDrive;
+    private PoseVelocity2d powers = new PoseVelocity2d(new Vector2d(0, 0), 0);
 
-    @Override
-    public void init() {
-        robot = new Robot(hardwareMap);
+    private double forward;
+    private double strafe;
+    private double turn;
+
+    private Action action = null;
+
+    public static enum Behavior {
+        MANUAL,
+        TRAJECTORY
+    }
+
+    Behavior behavior = Behavior.MANUAL;
+
+    public DriveTrain(HardwareMap hardwareMap, Pose2d startPos, boolean isRobotCentric) {
+        mecanumDrive = new MecanumDrive(hardwareMap, startPos);
+        this.isRobotCentric = isRobotCentric;
     }
 
     @Override
-    public void start() {
-        robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING);
-        stage = Stage.SHOOT;
-        timer.reset();
+    public void readSensors() {
+        mecanumDrive.localizer.refresh();
     }
 
     @Override
-    public void loop() {
-        switch (stage) {
-            case SHOOT:
-                if (robot.flywheel.getBehavior() != Flywheel.Behavior.LAUNCHING
-                        || timer.milliseconds() > shootTimeout_ms) {
-                    robot.flywheel.setBehavior(Flywheel.Behavior.STOPPED);
-                    stage = Stage.DRIVE;
-                    timer.reset();
-                }
+    public void calc(Canvas fieldOverlay) {
+        fieldOverlay.setStroke("#3F51B5");
+        Drawing.drawRobot(fieldOverlay, getPose());
+
+        switch (behavior) {
+            case MANUAL:
+                powers = new PoseVelocity2d(new Vector2d(forward, -strafe), -turn);
                 break;
 
-            case WAIT:
-                if (timer.milliseconds() >= driveDelay_ms) {
-                    stage = Stage.DRIVE;
-                    timer.reset();
+            case TRAJECTORY:
+                if (!action.run(new TelemetryPacket())) {
+                    action = null;
+                    behavior = Behavior.MANUAL;
                 }
-                break;
 
-            case DRIVE:
-                robot.driveTrain.drive(drivePower, 0, 0);
-                if (timer.milliseconds() >= driveTime_ms) {
-                    robot.driveTrain.drive(0, 0, 0);
-                    stage = Stage.DONE;
-                }
-                break;
-
-            case DONE:
-                robot.driveTrain.drive(0, 0, 0);
                 break;
         }
+    }
 
-        TelemetryPacket packet = new TelemetryPacket();
-
-        robot.readSensors();
-        robot.calc(packet.fieldOverlay());
-        robot.act();
-
-        telemetry.addData("Stage", stage);
-        packet.put("Stage", stage);
-        robot.updateTelemetry(telemetry, packet);
-
-        FtcDashboard.getInstance().sendTelemetryPacket(packet);
+    @Override
+    public void act() {
+        if (behavior != Behavior.TRAJECTORY) mecanumDrive.setDrivePowers(powers);
     }
 
     @Override
     public void stop() {
-        robot.stop();
+        action = null;
+        behavior = Behavior.MANUAL;
+        powers = new PoseVelocity2d(new Vector2d(0.0, 0.0), 0.0);
+        mecanumDrive.setDrivePowers(powers);
+    }
+
+    public Pose2d getPose() {
+        return mecanumDrive.localizer.getPose();
+    }
+
+    // ============================ ROAD RUNNER =========================
+    /** Start following an action. It runs one step per loop inside calc(). */
+    public void setAction(Action action) {
+        this.action = action;
+        behavior = Behavior.TRAJECTORY;
+    }
+
+    public TrajectoryActionBuilder actionBuilder(Pose2d startPose) {
+        return mecanumDrive.actionBuilder(startPose);
+    }
+
+    public boolean isBusy() {
+        return behavior == Behavior.TRAJECTORY;
+    }
+
+    /** Tell the localizer where the robot really is (field coordinates, inches/radians). */
+    public void setPose(Pose2d pose) {
+        mecanumDrive.localizer.setPose(pose);
+    }
+
+    @Override
+    public void resetStates() {}
+
+    // ============================ TELE-OP =============================
+    public void drive(double forward, double strafe, double turn) {
+        this.forward = forward;
+        this.strafe = strafe;
+        this.turn = turn;
+    }
+
+    public void driveFieldCentric(double forward, double strafe, double turn) {
+
+        double theta = Math.atan2(forward, strafe);
+        double r = Math.hypot(strafe, forward);
+
+        theta = AngleUnit.normalizeRadians(theta - getPose().heading.toDouble());
+
+        double newForward = r * Math.sin(theta);
+        double newStrafe = r * Math.cos(theta);
+
+        this.forward = newForward;
+        this.strafe = newStrafe;
+        this.turn = turn;
+    }
+
+    // ============================ TELEMETRY ===========================
+    @Override
+    public Map<String, Object> getTelemetry(boolean debug) {
+        Map<String, Object> telemetry = new LinkedHashMap<>();
+
+        telemetry.put("Pose X: ", getPose().position.x);
+        telemetry.put("Pose Y: ", getPose().position.y);
+        telemetry.put("Heading (deg): ", Math.toDegrees(getPose().heading.toDouble()));
+
+        return telemetry;
+    }
+
+    @Override
+    public String getTelemetryName() {
+        return "DriveTrain";
     }
 }

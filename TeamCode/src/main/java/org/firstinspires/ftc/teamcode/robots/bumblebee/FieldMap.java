@@ -21,7 +21,7 @@ public class FieldMap {
     public static boolean DRAW_WAYPOINTS = true; // Toggle waypoint visualization
     public static double WAYPOINT_RADIUS = 4.0; // 8" diameter = 4" radius
 
-    public static boolean DUMP_WAYPOINTS = true;
+    public static boolean DUMP_WAYPOINTS = false;
 
     public static class Waypoint {
         // Non-final so FTC Dashboard can edit x/y/heading live when a Waypoint is
@@ -46,7 +46,7 @@ public class FieldMap {
          * (180 degree rotation).
          */
         public Waypoint reflected() {
-            return new Waypoint(-x, -y, -heading);
+            return new Waypoint(-x, -y, AngleUnit.normalizeDegrees(heading + 180));
         }
 
         /**
@@ -54,7 +54,8 @@ public class FieldMap {
          * intake.
          */
         public Waypoint reflectedWithOffsets(double xOffset, double yOffset) {
-            return new Waypoint(-(x + xOffset), -(y + yOffset), -heading);
+            return new Waypoint(
+                    -(x + xOffset), -(y + yOffset), AngleUnit.normalizeDegrees(heading + 180));
         }
 
         @Override
@@ -88,19 +89,19 @@ public class FieldMap {
         RED_WAYPOINTS.put("FIRE_1", WP_FIRE_1);
         RED_WAYPOINTS.put("FIRE_2", WP_FIRE_2);
 
+        // ---- Flower Positions ----
+        RED_WAYPOINTS.put("FLOWER_1", WP_FLOWER_1);
+        RED_WAYPOINTS.put("FLOWER_2", WP_FLOWER_2);
+
         // ----- Ball Pickup Waypoints -----
-        // Ball rows are decoupled goal/audience sets; get() selects the active set by
-        // IS_AUDIENCE_START. These map entries reference the GOAL set only for enumeration
-        // and overlay (get() overrides the selection for any BALL_ROW name).
         RED_WAYPOINTS.put("BALL_ROW_START", WP_BALL_ROW_START);
 
         // ----- Ball Row Endpoints -----
-        // (See note above — GOAL set referenced for enumeration; get() selects active set.)
-        RED_WAYPOINTS.put("BALL_ROW_ENe", WP_BALL_ROW_END);
+        RED_WAYPOINTS.put("BALL_ROW_END", WP_BALL_ROW_END);
 
         // ----- Team Bases -----
         // Safe parking spots for each alliance
-        RED_WAYPOINTS.put("BASE", new Waypoint(36.5, -33.25, 0));
+        RED_WAYPOINTS.put("BASE", new Waypoint(0.0, 0.0, 0.0));
     }
 
     // ==================== WAYPOINT ACCESS ====================
@@ -218,8 +219,7 @@ public class FieldMap {
 
     /**
      * Draw all waypoints on the field overlay. Red alliance waypoints drawn in red, blue alliance
-     * in blue. Each waypoint is drawn as an 8" diameter circle. Ball rows show only the ACTIVE set
-     * (goal vs audience) per IS_AUDIENCE_START, since get() returns the selected set.
+     * in blue. Each waypoint is drawn as an 8" diameter circle.
      *
      * @param canvas The FTC Dashboard field overlay canvas
      */

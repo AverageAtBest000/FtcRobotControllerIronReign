@@ -6,6 +6,8 @@ import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.roadrunner.Pose2d;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -70,9 +72,14 @@ public class FieldMap {
 
     private static final Map<String, Waypoint> RED_WAYPOINTS = new LinkedHashMap<>();
 
-    public static Waypoint WP_START_AUDIENCE = new Waypoint(0.0, 0.0, 0.0);
+    public static Waypoint WP_START_AUDIENCE = new Waypoint(60.0, -12.0, 0.0);
+    public static Waypoint WP_LEAVE_WALL = new Waypoint(50.0, -12.0, 0.0); // off the audience wall before turning
 
-    public static Waypoint WP_FIRE_1 = new Waypoint(0.0, 0.0, 0.0);
+    public static Waypoint WP_INTAKE_GARDEN = new Waypoint(60.0, -60.0, -90.0);
+
+    public static Waypoint WP_LAUNCH_MIDPOINT = new Waypoint(-44.0, -32.0, -45.0); // clears the HIVE corner
+
+    public static Waypoint WP_FIRE_1 = new Waypoint(-34.0, -12.0, 0.0); // front of the robot stays off the HIVE
     public static Waypoint WP_FIRE_2 = new Waypoint(0.0, 0.0, 0.0);
 
     public static Waypoint WP_BALL_ROW_START = new Waypoint(0.0, 0.0, 0.0);
@@ -84,6 +91,11 @@ public class FieldMap {
     static {
         // ----- Starting Positions -----
         RED_WAYPOINTS.put("START_AUDIENCE", WP_START_AUDIENCE);
+        RED_WAYPOINTS.put("LEAVE_WALL", WP_LEAVE_WALL);
+
+        // ---- Intake / Transit ----
+        RED_WAYPOINTS.put("INTAKE_GARDEN", WP_INTAKE_GARDEN);
+        RED_WAYPOINTS.put("LAUNCH_MIDPOINT", WP_LAUNCH_MIDPOINT);
 
         // ---- Auton Firing Positions ----
         RED_WAYPOINTS.put("FIRE_1", WP_FIRE_1);
@@ -205,6 +217,10 @@ public class FieldMap {
     // Use these to avoid typos
 
     public static final String START_AUDIENCE = "START_AUDIENCE";
+    public static final String LEAVE_WALL = "LEAVE_WALL";
+
+    public static final String INTAKE_GARDEN = "INTAKE_GARDEN";
+    public static final String LAUNCH_MIDPOINT = "LAUNCH_MIDPOINT";
 
     public static final String FIRE_1 = "FIRE_1";
     public static final String FIRE_2 = "FIRE_2";

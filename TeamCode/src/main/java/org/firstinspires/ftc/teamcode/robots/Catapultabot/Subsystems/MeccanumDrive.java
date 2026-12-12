@@ -23,8 +23,8 @@ public class MeccanumDrive implements Subsystem
 
     public boolean driving = false;
 
-    private final IMU heading;
-    public static boolean isFieldCentric = true;
+    //private final IMU heading;
+    public static boolean isFieldCentric = false;
 
     public MeccanumDrive(HardwareMap controller)
     {
@@ -42,14 +42,16 @@ public class MeccanumDrive implements Subsystem
         fleft.setDirection(DcMotor.Direction.REVERSE);
         bleft.setDirection(DcMotor.Direction.REVERSE);
 
-        heading = controller.get(IMU.class, "measurur");
+        //if(isFieldCentric)
+            //heading = controller.get(IMU.class, "measurur");
         IMU.Parameters params = new IMU.Parameters(
                 new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.FORWARD,
                 RevHubOrientationOnRobot.UsbFacingDirection.UP
                 )
         );
-        heading.initialize(params);
+        //if(isFieldCentric)
+            //heading.initialize(params);
     }
 
     //Sets motor power based on controll input+maths to drive
@@ -81,10 +83,12 @@ public class MeccanumDrive implements Subsystem
     }
 
     public double getHeading(){
-        return heading.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+        //return heading.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+        return -1;
     }
     public void resetHeading(){
-        heading.resetYaw();
+        //
+        // heading.resetYaw();
     }
 
     public void setPower(double f, double s, double t){

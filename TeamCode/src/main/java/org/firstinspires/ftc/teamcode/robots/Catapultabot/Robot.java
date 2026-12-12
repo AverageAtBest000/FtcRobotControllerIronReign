@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.teamcode.robots.Catapultabot.Subsystems.Flywheel;
 import org.firstinspires.ftc.teamcode.robots.Catapultabot.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robots.Catapultabot.Subsystems.MeccanumDrive;
 import org.firstinspires.ftc.teamcode.robots.Catapultabot.Subsystems.Subsystem;
@@ -17,6 +18,7 @@ public class Robot implements Subsystem
 {
     public final MeccanumDrive drive_train;
     public final Intake intake;
+    public final Flywheel flywheel;
     //public final Catapult catapult;
 
     public final List<Subsystem> subsystems = new ArrayList<>();
@@ -25,10 +27,12 @@ public class Robot implements Subsystem
     {
         drive_train = new MeccanumDrive(controller);
         intake = new Intake(controller);
+        flywheel = new Flywheel(controller);
         //catapult = new Catapult(controller);
 
         subsystems.add(drive_train);
         subsystems.add(intake);
+        subsystems.add(flywheel);
         //subsystems.add(catapult);
     }
 

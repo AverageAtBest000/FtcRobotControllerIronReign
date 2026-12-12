@@ -6,6 +6,7 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.robotcore.internal.system.Misc;
+import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Subsystem;
 
 import java.util.Map;
 
@@ -112,6 +113,9 @@ public class Bumblebee_6832 extends OpMode {
         // Reset robot for match start
         robot.resetStates();
 
+        // Release the one-shot servo now that Play has been pressed
+        robot.deployServo.deploy();
+
         // Initialize autonomous if starting in autonomous mode
         if (gameState.isAutonomous()) {
             autonomous.init();
@@ -191,6 +195,10 @@ public class Bumblebee_6832 extends OpMode {
         // Robot telemetry
         handleTelemetry(robot.getTelemetry(debugTelemetryEnabled),
                 robot.getTelemetryName(), packet);
+
+        for(Subsystem subsystem: robot.subsystems){
+            handleTelemetry(subsystem.getTelemetry(debugTelemetryEnabled), subsystem.getTelemetryName(),packet);
+        }
 
         // Autonomous telemetry (when in autonomous mode)
         if (gameState == GameState.AUTONOMOUS) {

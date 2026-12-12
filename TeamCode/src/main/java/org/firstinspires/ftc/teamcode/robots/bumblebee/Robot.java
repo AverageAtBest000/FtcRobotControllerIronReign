@@ -6,6 +6,7 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
+import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.DeployServo;
 import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Intake;
 import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Flywheel;
 import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Ramp;
@@ -38,9 +39,8 @@ public class Robot implements TelemetryProvider {
     public final Intake intake;
     public final Flywheel flywheel;
     public final Ramp ramp;
-
+    public final DeployServo deployServo;
     public final List<Subsystem> subsystems = new ArrayList<>();
-
     private final List<LynxModule> hubs;
 
     private final VoltageSensor voltageSensor;
@@ -72,11 +72,13 @@ public class Robot implements TelemetryProvider {
         intake = new Intake(hardwareMap);
         flywheel = new Flywheel(hardwareMap);
         ramp = new Ramp(hardwareMap);
+        deployServo = new DeployServo(hardwareMap);
 
         subsystems.add(driveTrain);
         subsystems.add(intake);
         subsystems.add(flywheel);
         subsystems.add(ramp);
+        subsystems.add(deployServo);
 
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
     }

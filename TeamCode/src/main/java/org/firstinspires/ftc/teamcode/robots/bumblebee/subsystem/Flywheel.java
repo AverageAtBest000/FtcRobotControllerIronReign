@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem;
 
+import static org.firstinspires.ftc.teamcode.robots.csbot.util.Utils.servoNormalize;
+
 import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -8,37 +10,35 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Subsystem;
 import org.firstinspires.ftc.teamcode.robots.bumblebee.util.LazyServo;
 
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Config(value = "BumbleBee_Flywheel")
 public class Flywheel implements Subsystem{
 
+    // ==================== HARDWARE  ====================
     private final DcMotorEx flywheel;
     private final LazyServo gate;
 
-    public static double goalRPM = 2750;
-    public static double rpmTolerance = 25;
-    public static long feedTime_ms = 4000L;
-    public static long spinUpTimeout_ms = 2000L;
-    public static double idlePercent = 0.5;
-
-    public static double openPos = 0.0;
-    public static double closePos = 0.0;
-
+    // ==================== CONSTANTS ====================
+    public static double GOAL_RPM = 2750;
+    public static double RPM_TOLERANCE = 25;
+    public static long FEED_TIME_MS = 4000L;
+    public static long SPIN_UP_TIMEOUT_MS = 2000L;
+    // Flywheel spins at GOAL_RPM * IDLE_POWER_FRACTION when it is idle
+    public static double IDLE_POWER_FRACTION = 0.5;
+    public static double OPEN_POS_TICKS = 1640.0;
+    public static double CLOSE_POS_TICKS = 1500.0;
     private static final double BARE_TICKS_PER_REV = 28.0;
+
     // Motor revs per flywheel rev. 48/30 = motor turns 1.6x per flywheel turn.
-    // goalRPM 2750 was tuned with this ratio (52a1c70c). Tunable live in Dashboard.
-    public static double gearRatio = 48.0 / 30.0;
+    // GOAL_RPM 2750 was tuned with this ratio (52a1c70c). Tunable live in Dashboard.
+    public static double GEAR_RATIO = 48.0 / 30.0;
     private double ticksPerSecond = 0;
     private double measuredTicksPerSecond = 0;
-
     public static double feedPower = 1.0;
-    private double currentFeedPower = 0;
 
     private double currentRPM = 0;
     private boolean feeding = false;
@@ -68,30 +68,28 @@ public class Flywheel implements Subsystem{
 
     @Override
     public void calc(Canvas fieldOverlay) {
-        double ticksPerRev = BARE_TICKS_PER_REV * gearRatio;
+        double ticksPerRev = BARE_TICKS_PER_REV * GEAR_RATIO;
         measuredTicksPerSecond = flywheel.getVelocity();
         currentRPM = (measuredTicksPerSecond * 60.0) / ticksPerRev;
 
         switch(behavior){
             case STOPPED:
                 ticksPerSecond = 0;
-                currentFeedPower = 0;
                 feeding = false;
-                gate.setPosition(closePos);
+                gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
             break;
 
             case IDLE:
-                ticksPerSecond = (ticksPerRev * goalRPM * idlePercent) / 60.0;
-                currentFeedPower = 0;
+                ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
                 feeding = false;
-                gate.setPosition(closePos);
+                gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
                 break;
 
             case LAUNCHING:
-                ticksPerSecond = (ticksPerRev * goalRPM) / 60.0;
+                ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
 
-                boolean atSpeed = Math.abs(currentRPM - goalRPM) <= rpmTolerance;
-                boolean spinUpTimedOut = spinUpTimer.milliseconds() >= spinUpTimeout_ms;
+                boolean atSpeed = Math.abs(currentRPM - GOAL_RPM) <= RPM_TOLERANCE;
+                boolean spinUpTimedOut = spinUpTimer.milliseconds() >= SPIN_UP_TIMEOUT_MS;
 
                 if (!feeding && (atSpeed || spinUpTimedOut)) {
                     feeding = true;
@@ -99,18 +97,15 @@ public class Flywheel implements Subsystem{
                 }
 
                 if (feeding) {
-                    gate.setPosition(openPos);
-                    currentFeedPower = feedPower;
+                    gate.setPosition(servoNormalize(OPEN_POS_TICKS));
 
-                    if (feedTimer.milliseconds() >= feedTime_ms) {
+                    if (feedTimer.milliseconds() >= FEED_TIME_MS) {
                         behavior = Behavior.IDLE;
-                        ticksPerSecond = (ticksPerRev * goalRPM * idlePercent) / 60.0;
-                        currentFeedPower = 0;
+                        ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
                         feeding = false;
                     }
                 } else {
-                    currentFeedPower = 0;
-                    gate.setPosition(closePos);
+                    gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
                 }
             break;
         }
@@ -126,7 +121,7 @@ public class Flywheel implements Subsystem{
     @Override
     public void stop() {
         flywheel.setPower(0);
-        gate.setPosition(closePos);
+        gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
         gate.flush();
         feeding = false;
         behavior = Behavior.STOPPED;
@@ -155,11 +150,11 @@ public class Flywheel implements Subsystem{
 
         Map<String, Object> telemetry = new LinkedHashMap<>();
         
-        telemetry.put("Behavior: ", behavior);
-        telemetry.put("Flywheel RPM: ", currentRPM);
-        telemetry.put("Goal RPM: ", goalRPM);
-        telemetry.put("Motor ticks/s (req/actual): ", String.format("%.0f / %.0f", ticksPerSecond, measuredTicksPerSecond));
-        telemetry.put("Feeding: ", feeding);
+        telemetry.put("Behavior", behavior);
+        telemetry.put("Flywheel RPM", currentRPM);
+        telemetry.put("Goal RPM", GOAL_RPM);
+        telemetry.put("Motor ticks/s (req/actual)", String.format("%.0f / %.0f", ticksPerSecond, measuredTicksPerSecond));
+        telemetry.put("Feeding", feeding);
 
         return telemetry;
     }

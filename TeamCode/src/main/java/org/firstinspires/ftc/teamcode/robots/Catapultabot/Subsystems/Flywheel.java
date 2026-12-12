@@ -25,7 +25,7 @@ public class Flywheel implements Subsystem{
 
     //flywheel math & vars
 
-    //bareTicksPerRev * gearRatio of motor = ticks per rev
+    //bareTicksPerRev * GEAR_RATIO of motor = ticks per rev
     //ticksPerSercond = (ticksPerRev * goalRpm) / 60
     public static double goalRPM = 3700;
     public static double currentRPM = 0;

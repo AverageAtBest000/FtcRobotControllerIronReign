@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Subsystem;
+import org.firstinspires.ftc.teamcode.robots.bumblebee.util.LazyServo;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -17,20 +18,17 @@ import java.util.Map;
 @Config(value = "BumbleBee_Flywheel")
 public class Flywheel implements Subsystem{
 
-
-    public static boolean pulse = false;
-    public static long pulseDuration_ms = 100L;
-    private long lastPulseStart_ms = 0L;
-    private boolean pulseOn = true;
-
     private final DcMotorEx flywheel;
-    private final DcMotorEx feeder;
+    private final LazyServo gate;
 
     public static double goalRPM = 2750;
     public static double rpmTolerance = 25;
     public static long feedTime_ms = 4000L;
     public static long spinUpTimeout_ms = 2000L;
     public static double idlePercent = 0.5;
+
+    public static double openPos = 0.0;
+    public static double closePos = 0.0;
 
     private static final double BARE_TICKS_PER_REV = 28.0;
     // Motor revs per flywheel rev. 48/30 = motor turns 1.6x per flywheel turn.
@@ -46,7 +44,6 @@ public class Flywheel implements Subsystem{
     private boolean feeding = false;
     private final ElapsedTime feedTimer = new ElapsedTime();
     private final ElapsedTime spinUpTimer = new ElapsedTime();
-    private double lastSpinUpTime_ms = 0;
 
     public static enum Behavior{
         STOPPED,
@@ -62,10 +59,7 @@ public class Flywheel implements Subsystem{
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        feeder = hardwareMap.get(DcMotorEx.class, "feeder");
-        feeder.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        feeder.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        feeder.setDirection(DcMotorSimple.Direction.FORWARD);
+        gate = new LazyServo(hardwareMap, "gate");
     }
 
     @Override
@@ -83,13 +77,15 @@ public class Flywheel implements Subsystem{
                 ticksPerSecond = 0;
                 currentFeedPower = 0;
                 feeding = false;
+                gate.setPosition(closePos);
             break;
 
             case IDLE:
                 ticksPerSecond = (ticksPerRev * goalRPM * idlePercent) / 60.0;
                 currentFeedPower = 0;
                 feeding = false;
-            break;
+                gate.setPosition(closePos);
+                break;
 
             case LAUNCHING:
                 ticksPerSecond = (ticksPerRev * goalRPM) / 60.0;
@@ -100,30 +96,11 @@ public class Flywheel implements Subsystem{
                 if (!feeding && (atSpeed || spinUpTimedOut)) {
                     feeding = true;
                     feedTimer.reset();
-                    lastSpinUpTime_ms = spinUpTimer.milliseconds();
-                    pulseOn = true;
-                    lastPulseStart_ms = System.nanoTime() / 1_000_000;
                 }
 
                 if (feeding) {
-                    if(!pulse){
-                        currentFeedPower = feedPower;
-                    }else{
-                        long timeNow_ms = System.nanoTime() / 1_000_000;
-
-                        if(pulseOn){
-                            currentFeedPower = feedPower;
-                            if(timeNow_ms - lastPulseStart_ms > pulseDuration_ms){
-                                pulseOn = false;
-                            }
-                        } else {
-                            currentFeedPower = 0;
-                            if(Math.abs(currentRPM - goalRPM) <= rpmTolerance) {
-                                pulseOn = true;
-                                lastPulseStart_ms = timeNow_ms;
-                            }
-                        }
-                    }
+                    gate.setPosition(openPos);
+                    currentFeedPower = feedPower;
 
                     if (feedTimer.milliseconds() >= feedTime_ms) {
                         behavior = Behavior.IDLE;
@@ -133,6 +110,7 @@ public class Flywheel implements Subsystem{
                     }
                 } else {
                     currentFeedPower = 0;
+                    gate.setPosition(closePos);
                 }
             break;
         }
@@ -142,13 +120,14 @@ public class Flywheel implements Subsystem{
     @Override
     public void act() {
         flywheel.setVelocity(ticksPerSecond);
-        feeder.setPower(currentFeedPower);
+        gate.flush();
     }
 
     @Override
     public void stop() {
         flywheel.setPower(0);
-        feeder.setPower(0);
+        gate.setPosition(closePos);
+        gate.flush();
         feeding = false;
         behavior = Behavior.STOPPED;
     }

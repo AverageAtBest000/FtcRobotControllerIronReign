@@ -31,15 +31,6 @@ public class Intake implements Subsystem {
     // ==================== SPEED ====================
     public static double goalRPM = 1000;     // intake (output) RPM
 
-<<<<<<< HEAD
-    private double bareTicksPerRev  = 28.0;
-    private double gearRatio = 1.0;
-    private double ticksPerRev = bareTicksPerRev * gearRatio;
-    private double ticksPerSecond = (ticksPerRev * goalRPM) / 60.0;
-
-
-    //INTAKING STATES
-=======
     private static final double BARE_TICKS_PER_REV = 28.0;
     // Motor revs per intake rev. 3.0 = 3:1 reduction (intake slower than motor).
     // Confirmed on the robot (3:1 reduction). Tunable live in Dashboard.
@@ -57,7 +48,6 @@ public class Intake implements Subsystem {
     public static boolean readCurrent = true;
 
     // ==================== STATES ====================
->>>>>>> 6b728bfd5a7a06cb6282657fad5c5e113a405134
     public static enum Behavior {
         OFF,
         INTAKING,

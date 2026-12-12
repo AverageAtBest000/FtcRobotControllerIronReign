@@ -53,20 +53,22 @@ public class Flywheel implements Subsystem{
 
     private  Behavior behavior = Behavior.STOPPED;
 
-
-    // ==================== PULSE MODE CONSTANT ====================
+    // ==================== PULSE MODE ====================
+    // Opens and closes gate maxPulse times
+    // open for pulseOpenTime_ms, then closed for pulseClosedTime_ms.
     public static boolean pulse = true;
-    private enum PULSE_SATE{
-        OPEN,
-        CLOSE
-    }
-    public static ElapsedTime pulseTimer = new ElapsedTime();
-    private PULSE_SATE pulseSate = PULSE_SATE.CLOSE;
-    public static double pulseUpTime_ms = 200.0;
-    public static double pulseDownTime_ms = 200.0;
-    private int pulseCount = 0;
-
+    public static double pulseOpenTime_ms = 200.0;
+    public static double pulseClosedTime_ms = 200.0;
     public static int maxPulse = 3;
+
+    // Named for where the gate physically is
+    private enum PulseState {
+        CLOSED,
+        OPEN
+    }
+    private PulseState pulseState = PulseState.CLOSED;
+    private int pulseCount = 0;
+    private final ElapsedTime pulseTimer = new ElapsedTime();
 
     public Flywheel(HardwareMap hardwareMap){
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
@@ -92,7 +94,7 @@ public class Flywheel implements Subsystem{
                 ticksPerSecond = 0;
                 feeding = false;
                 gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
-            break;
+                break;
 
             case IDLE:
                 ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
@@ -113,25 +115,25 @@ public class Flywheel implements Subsystem{
 
 
                 if(pulse){
-
-                    if(pulseCount >= maxPulse){
-                        pulseCount = 0 ;
-                        behavior = Behavior.IDLE;
-                    }
-
-                    if(pulseSate == PULSE_SATE.CLOSE){
-                        if(pulseTimer.milliseconds() >= pulseDownTime_ms){
-                            gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
-                            pulseSate = PULSE_SATE.OPEN;
+                    if(feeding){
+                        double pulseElapsed = pulseTimer.milliseconds();
+                        if(pulseState == PulseState.CLOSED && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)){
+                            pulseState = PulseState.OPEN;
                             pulseTimer.reset();
-                        }
-                    } else{
-                        if(pulseTimer.milliseconds() >= pulseUpTime_ms){
-                            gate.setPosition(servoNormalize(OPEN_POS_TICKS));
-                            pulseSate = PULSE_SATE.CLOSE;
+                        } else if(pulseState == PulseState.OPEN && pulseElapsed >= pulseOpenTime_ms){
+                            pulseState = PulseState.CLOSED;
                             pulseTimer.reset();
                             pulseCount++;
                         }
+                    }
+
+                    double gatePos = (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
+                    gate.setPosition(servoNormalize(gatePos));
+
+                    if(pulseCount >= maxPulse){
+                        behavior = Behavior.IDLE;
+                        ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
+                        feeding = false;
                     }
                 }else{
                     if (feeding) {
@@ -146,7 +148,7 @@ public class Flywheel implements Subsystem{
                         gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
                     }
                 }
-            break;
+                break;
         }
 
     }
@@ -167,13 +169,17 @@ public class Flywheel implements Subsystem{
     }
 
     public Behavior getBehavior(){
-        return behavior; 
+        return behavior;
     }
 
     public void setBehavior(Behavior behavior){
         if (behavior == Behavior.LAUNCHING && this.behavior != Behavior.LAUNCHING) {
             feeding = false;
             spinUpTimer.reset();
+            // Reset pulse sequence for every launch
+            pulseState = PulseState.CLOSED;
+            pulseCount = 0;
+            pulseTimer.reset();
         }
         this.behavior = behavior;
     }
@@ -182,19 +188,19 @@ public class Flywheel implements Subsystem{
     public void resetStates() {
         flywheel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        pulseTimer.reset();
     }
 
     @Override
     public Map<String, Object> getTelemetry(boolean debug) {
 
         Map<String, Object> telemetry = new LinkedHashMap<>();
-        
+
         telemetry.put("Behavior", behavior);
         telemetry.put("Flywheel RPM", currentRPM);
         telemetry.put("Goal RPM", GOAL_RPM);
         telemetry.put("Motor ticks/s (req/actual)", String.format("%.0f / %.0f", ticksPerSecond, measuredTicksPerSecond));
         telemetry.put("Feeding", feeding);
+        telemetry.put("Pulse", pulse ? (pulseCount + " / " + maxPulse + " (" + pulseState + ")") : "Off");
 
         return telemetry;
     }

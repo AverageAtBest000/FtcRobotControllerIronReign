@@ -13,7 +13,7 @@ import java.util.Map;
 
 @Config(value = "Bumblebee_DeployServo")
 public class DeployServo implements Subsystem {
-    public static double deployedPosition = 1500.0;
+    public static double deployedPosition = 1675.0;
     private final LazyServo servo;
     private boolean deployed = false;
     public DeployServo(HardwareMap hardwareMap) { servo = new LazyServo(hardwareMap, "deployServo");}

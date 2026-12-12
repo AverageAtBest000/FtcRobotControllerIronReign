@@ -69,24 +69,30 @@ public class FieldMap {
     // ==================== RED ALLIANCE WAYPOINTS ====================
     // All waypoints defined for RED alliance (negative Y side)
     // Blue alliance waypoints are auto-generated via reflection
-
     private static final Map<String, Waypoint> RED_WAYPOINTS = new LinkedHashMap<>();
 
-    public static Waypoint WP_START_AUDIENCE = new Waypoint(60.0, -12.0, 0.0);
-    public static Waypoint WP_LEAVE_WALL = new Waypoint(50.0, -12.0, 0.0); // off the audience wall before turning
 
-    public static Waypoint WP_INTAKE_GARDEN = new Waypoint(60.0, -60.0, -90.0);
+    public static Waypoint WP_START_AUDIENCE = new Waypoint(63.25, -12.0, 180.0);
 
-    public static Waypoint WP_LAUNCH_MIDPOINT = new Waypoint(-44.0, -32.0, -45.0); // clears the HIVE corner
+    public static Waypoint WP_LEAVE_WALL = new Waypoint(50.0, -12.0, 180.0);
 
-    public static Waypoint WP_FIRE_1 = new Waypoint(-34.0, -12.0, 0.0); // front of the robot stays off the HIVE
-    public static Waypoint WP_FIRE_2 = new Waypoint(0.0, 0.0, 0.0);
 
-    public static Waypoint WP_BALL_ROW_START = new Waypoint(0.0, 0.0, 0.0);
-    public static Waypoint WP_BALL_ROW_END = new Waypoint(0.0, 0.0, 0.0);
+    public static Waypoint WP_INTAKE_GARDEN = new Waypoint(62.0, -62.25, -90.0);
 
-    public static Waypoint WP_FLOWER_1 = new Waypoint(0.0, 0.0, 0.0);
-    public static Waypoint WP_FLOWER_2 = new Waypoint(0.0, 0.0, 0.0);
+
+    public static Waypoint WP_LAUNCH_MIDPOINT = new Waypoint(-36.0, -36.0, -45.0);
+
+    public static Waypoint WP_FIRE_1 = new Waypoint(-50.0, -12.0, 0.0);
+
+    public static Waypoint WP_FIRE_2 = new Waypoint(50.0, -12.0, 180.0);
+
+
+    public static Waypoint WP_BALL_ROW_START = new Waypoint(62.0, -46.0, -90.0);
+    // END: same pose as INTAKE_GARDEN.
+    public static Waypoint WP_BALL_ROW_END = new Waypoint(62.0, -62.25, -90.0);
+
+    public static Waypoint WP_FLOWER_1 = new Waypoint(23.4, -56.0, -90.0);  // red wall FLOWER
+    public static Waypoint WP_FLOWER_2 = new Waypoint(-56.0, -23.4, 180.0); // far wall FLOWER
 
     static {
         // ----- Starting Positions -----
@@ -111,9 +117,8 @@ public class FieldMap {
         // ----- Ball Row Endpoints -----
         RED_WAYPOINTS.put("BALL_ROW_END", WP_BALL_ROW_END);
 
-        // ----- Team Bases -----
-        // Safe parking spots for each alliance
-        RED_WAYPOINTS.put("BASE", new Waypoint(0.0, 0.0, 0.0));
+
+        RED_WAYPOINTS.put("BASE", new Waypoint(-35.4, -61.0, 0.0));
     }
 
     // ==================== WAYPOINT ACCESS ====================

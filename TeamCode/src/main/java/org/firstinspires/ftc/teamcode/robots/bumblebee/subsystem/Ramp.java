@@ -26,10 +26,10 @@ public class Ramp implements Subsystem{
         RAISED
     }
 
-    private Behavior behavior = Behavior.LOWERED;
+    private Behavior behavior = Behavior.RAISED;
 
     // TO FLUSH
-    private double rampPosition = loweredPosition;
+    private double rampPosition = raisedPosition;
 
     public Ramp(HardwareMap hardwareMap){
         ramp = hardwareMap.get(Servo.class, "ramp");
@@ -60,7 +60,7 @@ public class Ramp implements Subsystem{
 
     @Override
     public void stop(){
-        behavior = Behavior.LOWERED;
+        behavior = Behavior.RAISED;
     }
 
     public void setBehavior(Behavior behavior){
@@ -73,7 +73,7 @@ public class Ramp implements Subsystem{
 
     @Override
     public void resetStates(){
-        behavior = Behavior.LOWERED;
+        behavior = Behavior.RAISED;
     }
 
     @Override

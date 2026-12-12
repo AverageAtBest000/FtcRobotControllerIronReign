@@ -20,6 +20,7 @@ public class Flywheel implements Subsystem{
 
     // ==================== HARDWARE  ====================
     private final DcMotorEx flywheel;
+    // CH Servo Port 4 - Port 3 is dead
     private final LazyServo gate;
 
     // ==================== CONSTANTS ====================
@@ -29,8 +30,8 @@ public class Flywheel implements Subsystem{
     public static long SPIN_UP_TIMEOUT_MS = 2000L;
     // Flywheel spins at GOAL_RPM * IDLE_POWER_FRACTION when it is idle
     public static double IDLE_POWER_FRACTION = 0.5;
-    public static double OPEN_POS_TICKS = 1640.0;
-    public static double CLOSE_POS_TICKS = 1500.0;
+    public static double OPEN_POS_TICKS = 1590.0;
+    public static double CLOSE_POS_TICKS = 1520.0;
     private static final double BARE_TICKS_PER_REV = 28.0;
 
     // Motor revs per flywheel rev. 48/30 = motor turns 1.6x per flywheel turn.
@@ -38,7 +39,6 @@ public class Flywheel implements Subsystem{
     public static double GEAR_RATIO = 48.0 / 30.0;
     private double ticksPerSecond = 0;
     private double measuredTicksPerSecond = 0;
-    public static double feedPower = 1.0;
 
     private double currentRPM = 0;
     private boolean feeding = false;
@@ -52,6 +52,21 @@ public class Flywheel implements Subsystem{
     }
 
     private  Behavior behavior = Behavior.STOPPED;
+
+
+    // ==================== PULSE MODE CONSTANT ====================
+    public static boolean pulse = true;
+    private enum PULSE_SATE{
+        OPEN,
+        CLOSE
+    }
+    public static ElapsedTime pulseTimer = new ElapsedTime();
+    private PULSE_SATE pulseSate = PULSE_SATE.CLOSE;
+    public static double pulseUpTime_ms = 200.0;
+    public static double pulseDownTime_ms = 200.0;
+    private int pulseCount = 0;
+
+    public static int maxPulse = 3;
 
     public Flywheel(HardwareMap hardwareMap){
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
@@ -96,16 +111,40 @@ public class Flywheel implements Subsystem{
                     feedTimer.reset();
                 }
 
-                if (feeding) {
-                    gate.setPosition(servoNormalize(OPEN_POS_TICKS));
 
-                    if (feedTimer.milliseconds() >= FEED_TIME_MS) {
+                if(pulse){
+
+                    if(pulseCount >= maxPulse){
+                        pulseCount = 0 ;
                         behavior = Behavior.IDLE;
-                        ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
-                        feeding = false;
                     }
-                } else {
-                    gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+
+                    if(pulseSate == PULSE_SATE.CLOSE){
+                        if(pulseTimer.milliseconds() >= pulseDownTime_ms){
+                            gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+                            pulseSate = PULSE_SATE.OPEN;
+                            pulseTimer.reset();
+                        }
+                    } else{
+                        if(pulseTimer.milliseconds() >= pulseUpTime_ms){
+                            gate.setPosition(servoNormalize(OPEN_POS_TICKS));
+                            pulseSate = PULSE_SATE.CLOSE;
+                            pulseTimer.reset();
+                            pulseCount++;
+                        }
+                    }
+                }else{
+                    if (feeding) {
+                        gate.setPosition(servoNormalize(OPEN_POS_TICKS));
+
+                        if (feedTimer.milliseconds() >= FEED_TIME_MS) {
+                            behavior = Behavior.IDLE;
+                            ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
+                            feeding = false;
+                        }
+                    } else {
+                        gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+                    }
                 }
             break;
         }
@@ -143,6 +182,7 @@ public class Flywheel implements Subsystem{
     public void resetStates() {
         flywheel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        pulseTimer.reset();
     }
 
     @Override

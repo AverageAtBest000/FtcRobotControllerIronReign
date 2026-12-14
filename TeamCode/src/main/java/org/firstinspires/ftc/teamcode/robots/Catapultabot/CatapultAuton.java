@@ -13,6 +13,7 @@ public class CatapultAuton extends OpMode {
     private Robot robot;
 
     private enum Action {
+        Buffer,
         LeaveDoc,
         Park,
         Wait,
@@ -22,22 +23,25 @@ public class CatapultAuton extends OpMode {
     private final ElapsedTime timer = new ElapsedTime();
     private static long leaveTime_ms = 5000L;
 
-    private Action stage = Action.Wait;
+    private Action stage = Action.Buffer;
     private boolean left = false;
 
     @Override
     public void init() {
         robot = new Robot(hardwareMap);
-        stage = Action.LeaveDoc;
-        timer.reset();
+        //stage = Action.Buffer;
     }
 
     @Override
     public void loop() {
         switch(stage){
+            case Buffer:
+                timer.reset();
+                stage = Action.LeaveDoc;
+                break;
             case LeaveDoc:
 
-                if(timer.milliseconds()<leaveTime_ms){
+                if(timer.milliseconds()<leaveTime_ms && !robot.drive_train.driving){
                     robot.drive_train.drive(0.3, 0.0, 0.0);
                     robot.drive_train.act();
                 } else{

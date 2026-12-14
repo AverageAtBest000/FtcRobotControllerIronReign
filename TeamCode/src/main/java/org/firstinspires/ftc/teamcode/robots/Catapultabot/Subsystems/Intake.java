@@ -20,8 +20,8 @@ public class Intake implements Subsystem{
         In,
     }
     public Behavior intakeState = Behavior.Idle;
-    //public static double IP = 0.425;
-    public static double IP = 1.0;
+    public static double IP = 0.425;
+    //public static double IP = 1.0;
 
     //Need to change to velocity as that will change power on the fly, test later
 

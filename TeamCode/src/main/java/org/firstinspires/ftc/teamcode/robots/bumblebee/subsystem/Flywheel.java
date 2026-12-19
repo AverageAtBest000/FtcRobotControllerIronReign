@@ -39,6 +39,7 @@ public class Flywheel implements Subsystem {
     public static double GEAR_RATIO = 48.0 / 30.0;
     private double ticksPerSecond = 0;
     private double measuredTicksPerSecond = 0;
+    private static final double ticksPerRev = BARE_TICKS_PER_REV * GEAR_RATIO;
 
     private double currentRPM = 0;
     private boolean feeding = false;
@@ -91,7 +92,6 @@ public class Flywheel implements Subsystem {
 
     @Override
     public void calc(Canvas fieldOverlay) {
-        double ticksPerRev = BARE_TICKS_PER_REV * GEAR_RATIO;
         measuredTicksPerSecond = flywheel.getVelocity();
         currentRPM = (measuredTicksPerSecond * 60.0) / ticksPerRev;
 
@@ -104,89 +104,19 @@ public class Flywheel implements Subsystem {
         }
         switch (behavior) {
             case STOPPED:
-                ticksPerSecond = 0;
-                feeding = false;
-                gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+                handleStoppedMode();
                 break;
 
             case IDLE:
-                ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
-                feeding = false;
-                gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+                handleIdleMode();
                 break;
 
             case LAUNCHING:
-                ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
-                if (pulse) {
-                    if (feeding) {
-                        double pulseElapsed = pulseTimer.milliseconds();
-                        if (pulseState == PulseState.CLOSED
-                                && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)) {
-                            pulseState = PulseState.OPEN;
-                            pulseTimer.reset();
-                        } else if (pulseState == PulseState.OPEN
-                                && pulseElapsed >= pulseOpenTime_ms) {
-                            pulseState = PulseState.CLOSED;
-                            pulseTimer.reset();
-                            pulseCount++;
-                        }
-                    }
-
-                    double gatePos =
-                            (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
-                    gate.setPosition(servoNormalize(gatePos));
-
-                    if (pulseCount >= maxPulse) {
-                        behavior = Behavior.IDLE;
-                        ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
-                        feeding = false;
-                    }
-                } else {
-                    if (feeding) {
-                        gate.setPosition(servoNormalize(OPEN_POS_TICKS));
-
-                        if (feedTimer.milliseconds() >= FEED_TIME_MS) {
-                            behavior = Behavior.IDLE;
-                            ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
-                            feeding = false;
-                        }
-                    } else {
-                        gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
-                    }
-                }
+                handleLaunchMode();
                 break;
 
             case LAUNCHING_BANG_BANG:
-                ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
-                if (feeding) {
-                    double pulseElapsed = pulseTimer.milliseconds();
-                    if (pulseState == PulseState.CLOSED
-                            && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)) {
-                        pulseState = PulseState.OPEN;
-                        pulseTimer.reset();
-                    } else if (pulseState == PulseState.OPEN && pulseElapsed >= pulseOpenTime_ms) {
-                        pulseState = PulseState.CLOSED;
-                        pulseTimer.reset();
-                        pulseCount++;
-                    }
-                    // Switch to full power once
-                    if (pulseCount >= 1 && !bangBang) {
-                        flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                        bangBang = true;
-                    }
-                }
-
-                double gatePos = (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
-                gate.setPosition(servoNormalize(gatePos));
-
-                if (pulseCount >= maxPulse) {
-                    bangBang = false;
-                    flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-                    behavior = Behavior.IDLE;
-                    ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
-                    feeding = false;
-                }
-
+                handleLaunchModeBangBang();
                 break;
         }
     }
@@ -209,6 +139,96 @@ public class Flywheel implements Subsystem {
         behavior = Behavior.STOPPED;
         bangBang = false;
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+    }
+
+    private void handleIdleMode() {
+
+        ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
+        feeding = false;
+        gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+    }
+
+    private void handleStoppedMode() {
+
+        ticksPerSecond = 0;
+        feeding = false;
+        gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+    }
+
+    private void handleLaunchMode() {
+        ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
+        if (pulse) {
+            if (feeding) {
+                double pulseElapsed = pulseTimer.milliseconds();
+                if (pulseState == PulseState.CLOSED
+                        && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)) {
+                    pulseState = PulseState.OPEN;
+                    pulseTimer.reset();
+                } else if (pulseState == PulseState.OPEN && pulseElapsed >= pulseOpenTime_ms) {
+                    pulseState = PulseState.CLOSED;
+                    pulseTimer.reset();
+                    pulseCount++;
+                }
+            }
+
+            double gatePos = (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
+            gate.setPosition(servoNormalize(gatePos));
+
+            if (pulseCount >= maxPulse) {
+                behavior = Behavior.IDLE;
+                ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
+                feeding = false;
+            }
+        } else {
+            if (feeding) {
+                gate.setPosition(servoNormalize(OPEN_POS_TICKS));
+
+                if (feedTimer.milliseconds() >= FEED_TIME_MS) {
+                    behavior = Behavior.IDLE;
+                    ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
+                    feeding = false;
+                }
+            } else {
+                gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
+            }
+        }
+    }
+
+    private void handleLaunchModeBangBang() {
+
+        ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
+        if (feeding) {
+            double pulseElapsed = pulseTimer.milliseconds();
+            if (pulseState == PulseState.CLOSED
+                    && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)) {
+                pulseState = PulseState.OPEN;
+                pulseTimer.reset();
+            } else if (pulseState == PulseState.OPEN && pulseElapsed >= pulseOpenTime_ms) {
+                pulseState = PulseState.CLOSED;
+                pulseTimer.reset();
+                pulseCount++;
+            }
+            // Switch to full power once
+            if (pulseCount >= 1 && !bangBang) {
+                flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                bangBang = true;
+            }
+        }
+
+        double gatePos = (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
+        gate.setPosition(servoNormalize(gatePos));
+
+        if (pulseCount >= maxPulse) {
+            endBangBang();
+        }
+    }
+
+    private void endBangBang() {
+        bangBang = false;
+        flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        behavior = Behavior.IDLE;
+        ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
+        feeding = false;
     }
 
     public Behavior getBehavior() {

@@ -61,7 +61,9 @@ public class Flywheel implements Subsystem {
     public static double pulseOpenTime_ms = 200.0;
     public static double pulseClosedTime_ms = 200.0;
     public static int maxPulse = 3;
-    public static boolean bangBang = false;
+
+    // ==================== BANG-BANG MODE ====================
+    private boolean bangBang = false;
 
     // Named for where the gate physically is
     private enum PulseState {
@@ -72,6 +74,8 @@ public class Flywheel implements Subsystem {
     private PulseState pulseState = PulseState.CLOSED;
     private int pulseCount = 0;
     private final ElapsedTime pulseTimer = new ElapsedTime();
+
+    // ==================== VELOCITY PID VARS ====================
 
     public Flywheel(HardwareMap hardwareMap) {
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
@@ -153,6 +157,7 @@ public class Flywheel implements Subsystem {
                 break;
 
             case LAUNCHING_BANG_BANG:
+                ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
                 if (feeding) {
                     double pulseElapsed = pulseTimer.milliseconds();
                     if (pulseState == PulseState.CLOSED
@@ -164,7 +169,8 @@ public class Flywheel implements Subsystem {
                         pulseTimer.reset();
                         pulseCount++;
                     }
-                    if (pulseCount == 1) {
+                    // Switch to full power once
+                    if (pulseCount >= 1 && !bangBang) {
                         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                         bangBang = true;
                     }
@@ -174,11 +180,11 @@ public class Flywheel implements Subsystem {
                 gate.setPosition(servoNormalize(gatePos));
 
                 if (pulseCount >= maxPulse) {
+                    bangBang = false;
                     flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
                     behavior = Behavior.IDLE;
                     ticksPerSecond = (ticksPerRev * GOAL_RPM * IDLE_POWER_FRACTION) / 60.0;
                     feeding = false;
-                    bangBang = false;
                 }
 
                 break;
@@ -188,8 +194,8 @@ public class Flywheel implements Subsystem {
     @Override
     public void act() {
 
-        if (!bangBang) flywheel.setVelocity(ticksPerSecond);
-        else flywheel.setPower(1.0);
+        if (bangBang) flywheel.setPower(1.0);
+        else flywheel.setVelocity(ticksPerSecond);
 
         gate.flush();
     }
@@ -201,6 +207,8 @@ public class Flywheel implements Subsystem {
         gate.flush();
         feeding = false;
         behavior = Behavior.STOPPED;
+        bangBang = false;
+        flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
     }
 
     public Behavior getBehavior() {
@@ -208,7 +216,7 @@ public class Flywheel implements Subsystem {
     }
 
     public void setBehavior(Behavior behavior) {
-        if (behavior == Behavior.LAUNCHING && this.behavior != Behavior.LAUNCHING) {
+        if (this.behavior != behavior) {
             feeding = false;
             spinUpTimer.reset();
             // Reset pulse sequence for every launch
@@ -216,11 +224,17 @@ public class Flywheel implements Subsystem {
             pulseCount = 0;
             pulseTimer.reset();
         }
+
+        if (behavior != Behavior.LAUNCHING_BANG_BANG && bangBang) {
+            bangBang = false;
+            flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        }
         this.behavior = behavior;
     }
 
     @Override
     public void resetStates() {
+        bangBang = false;
         flywheel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
     }
@@ -237,9 +251,6 @@ public class Flywheel implements Subsystem {
                 "Motor ticks/s (req/actual)",
                 String.format("%.0f / %.0f", ticksPerSecond, measuredTicksPerSecond));
         telemetry.put("Feeding", feeding);
-        telemetry.put(
-                "Pulse", pulse ? (pulseCount + " / " + maxPulse + " (" + pulseState + ")") : "Off");
-
         return telemetry;
     }
 

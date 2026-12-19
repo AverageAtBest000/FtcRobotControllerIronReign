@@ -35,8 +35,8 @@ public class Flywheel implements Subsystem {
     private static final double BARE_TICKS_PER_REV = 28.0;
 
     // Motor revs per flywheel rev. 48/30 = motor turns 1.6x per flywheel turn.
-    // GOAL_RPM 2750 was tuned with this ratio (52a1c70c). Tunable live in Dashboard.
-    public static double GEAR_RATIO = 48.0 / 30.0;
+    // GOAL_RPM 2750 was tuned with this ratio (52a1c70c).
+    private static final double GEAR_RATIO = 48.0 / 30.0;
     private double ticksPerSecond = 0;
     private double measuredTicksPerSecond = 0;
     private static final double ticksPerRev = BARE_TICKS_PER_REV * GEAR_RATIO;
@@ -158,19 +158,7 @@ public class Flywheel implements Subsystem {
     private void handleLaunchMode() {
         ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
         if (pulse) {
-            if (feeding) {
-                double pulseElapsed = pulseTimer.milliseconds();
-                if (pulseState == PulseState.CLOSED
-                        && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)) {
-                    pulseState = PulseState.OPEN;
-                    pulseTimer.reset();
-                } else if (pulseState == PulseState.OPEN && pulseElapsed >= pulseOpenTime_ms) {
-                    pulseState = PulseState.CLOSED;
-                    pulseTimer.reset();
-                    pulseCount++;
-                }
-            }
-
+            if (feeding) choosePos();
             double gatePos = (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
             gate.setPosition(servoNormalize(gatePos));
 
@@ -198,16 +186,7 @@ public class Flywheel implements Subsystem {
 
         ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
         if (feeding) {
-            double pulseElapsed = pulseTimer.milliseconds();
-            if (pulseState == PulseState.CLOSED
-                    && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)) {
-                pulseState = PulseState.OPEN;
-                pulseTimer.reset();
-            } else if (pulseState == PulseState.OPEN && pulseElapsed >= pulseOpenTime_ms) {
-                pulseState = PulseState.CLOSED;
-                pulseTimer.reset();
-                pulseCount++;
-            }
+            choosePos();
             // Switch to full power once
             if (pulseCount >= 1 && !bangBang) {
                 flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -220,6 +199,20 @@ public class Flywheel implements Subsystem {
 
         if (pulseCount >= maxPulse) {
             endBangBang();
+        }
+    }
+
+ // Swaps between two servo poses when in pulse mode.
+    private void choosePos(){
+        double pulseElapsed = pulseTimer.milliseconds();
+        if (pulseState == PulseState.CLOSED
+                && (pulseCount == 0 || pulseElapsed >= pulseClosedTime_ms)) {
+            pulseState = PulseState.OPEN;
+            pulseTimer.reset();
+        } else if (pulseState == PulseState.OPEN && pulseElapsed >= pulseOpenTime_ms) {
+            pulseState = PulseState.CLOSED;
+            pulseTimer.reset();
+            pulseCount++;
         }
     }
 

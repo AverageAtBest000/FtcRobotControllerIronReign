@@ -16,6 +16,7 @@ import com.qualcomm.robotcore.hardware.IMU;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class MeccanumDrive implements Subsystem
@@ -30,7 +31,7 @@ public class MeccanumDrive implements Subsystem
     //private final IMU heading;
     private final IMU heading;
     // NOTE: try LazyImu;
-    public static boolean isFieldCentric = false;
+    public static boolean isFieldCentric = true;
 
     public MeccanumDrive(HardwareMap controller)
     {
@@ -49,14 +50,14 @@ public class MeccanumDrive implements Subsystem
         bleft.setDirection(DcMotor.Direction.REVERSE);
 
         //if(isFieldCentric)
-        heading = controller.get(IMU.class, "measurur");
+        heading = controller.get(IMU.class, "imu");
         //What Octavio Uses (LazyImu):
                 //heading = new LazyHardwareMapImu(controller, "imu", new RevHubOrientationOnRobot(
                         //PARAMS.logoFacingDirection, PARAMS.usbFacingDirection));
         IMU.Parameters params = new IMU.Parameters(
                 new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                RevHubOrientationOnRobot.UsbFacingDirection.FORWARD
+                RevHubOrientationOnRobot.LogoFacingDirection.BACKWARD,
+                RevHubOrientationOnRobot.UsbFacingDirection.LEFT
                 )
         );
         heading.initialize(params);
@@ -84,10 +85,10 @@ public class MeccanumDrive implements Subsystem
             brp = br/max;
     }
     public void driveFieldCentric(double forward, double strafe, double turn){
-        double headCur = getHeading();
+        double headCur = -getHeading();
 
-        double newF = strafe * Math.sin(-headCur) + forward * Math.cos(-headCur);
-        double newS = strafe * Math.cos(-headCur) - forward * Math.sin(-headCur);
+        double newF = strafe * Math.sin(headCur) + forward * Math.cos(headCur);
+        double newS = strafe * Math.cos(headCur) - forward * Math.sin(headCur);
 
         drive(newF, newS, turn);
     }
@@ -147,7 +148,11 @@ public class MeccanumDrive implements Subsystem
 
     @Override
     public Map<String, Object> getTelemetry(boolean debug) {
-        return Collections.emptyMap();
+        Map<String, Object> telemetry = new LinkedHashMap<>();
+
+        telemetry.put("Heading", getHeading());
+
+        return telemetry;
     }
 
     @Override

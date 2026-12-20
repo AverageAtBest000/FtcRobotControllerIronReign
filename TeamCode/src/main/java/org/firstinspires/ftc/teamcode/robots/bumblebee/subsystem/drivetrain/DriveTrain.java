@@ -106,6 +106,10 @@ public class DriveTrain implements Subsystem {
         mecanumDrive.localizer.setPose(pose);
     }
 
+    public void resetHeading(double heading) {
+        setPose(new Pose2d(getPose().position, heading));
+    }
+
     @Override
     public void resetStates() {}
 
@@ -116,12 +120,12 @@ public class DriveTrain implements Subsystem {
         this.turn = turn;
     }
 
-    public void driveFieldCentric(double forward, double strafe, double turn) {
+    public void driveFieldCentric(double forward, double strafe, double turn, double driverForward) {
 
         double theta = Math.atan2(forward, strafe);
         double r = Math.hypot(strafe, forward);
 
-        theta = AngleUnit.normalizeRadians(theta - getPose().heading.toDouble());
+        theta = AngleUnit.normalizeRadians(theta - (getPose().heading.toDouble() - driverForward));
 
         double newForward = r * Math.sin(theta);
         double newStrafe = r * Math.cos(theta);

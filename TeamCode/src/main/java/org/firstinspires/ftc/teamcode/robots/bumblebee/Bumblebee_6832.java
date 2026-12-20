@@ -96,7 +96,7 @@ public class Bumblebee_6832 extends OpMode {
         telemetry.addData("Alliance", Robot.isRedAlliance ? "RED" : "BLUE");
 
         telemetry.addLine();
-        telemetry.addData("Controls", "X=Blue, B=Red, A=Audience, Y=Unknown, Back=Calibration, RT=Cycle Mode");
+        telemetry.addData("Controls", "X=Blue, B=Red + Retract Deploy Servo, A=Audience, Y=Unknown, Back=Calibration, RT=Cycle Mode");
 
         handleTelemetry(robot.getTelemetry(false), robot.getTelemetryName(), packet);
 

@@ -17,8 +17,8 @@ public class Ramp implements Subsystem{
     private final Servo ramp;
 
     // SERVO POSITIONS (TUNE IN DASHBOARD)
-    public static double loweredPosition = 1700.0;
-    public static double raisedPosition = 899.0;
+    public static double loweredPosition = 1640.0;
+    public static double raisedPosition = 1060;
 
     // RAMP STATES
     public static enum Behavior {

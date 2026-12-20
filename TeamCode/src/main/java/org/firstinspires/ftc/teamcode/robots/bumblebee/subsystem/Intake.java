@@ -29,7 +29,7 @@ public class Intake implements Subsystem {
     public static boolean followerReversed = true;
 
     // ==================== SPEED ====================
-    public static double goalRPM = 1000;     // intake (output) RPM
+    public static double goalRPM = 1400;     // intake (output) RPM
 
     private static final double BARE_TICKS_PER_REV = 28.0;
     // Motor revs per intake rev. 3.0 = 3:1 reduction (intake slower than motor).

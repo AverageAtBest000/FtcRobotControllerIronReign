@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.robots.bumblebee;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.robots.bumblebee.subsystem.Flywheel;
@@ -20,10 +21,12 @@ import org.firstinspires.ftc.teamcode.robots.csbot.util.StickyGamepad;
  *   RT = Toggle launch        LT = Toggle flywheel stop/idle
  *   A = Toggle ramp
  */
+@Config(value = "Bumblebee_DriverControls")
 public class DriverControls {
     private final Robot robot;
     private final Gamepad gamepad1;
     private final StickyGamepad stickyGamepad1;
+    public static boolean bangbang = false;
 
     public DriverControls(Robot robot, Gamepad gamepad1){
         this.robot = robot;
@@ -70,6 +73,7 @@ public class DriverControls {
 
         if (stickyGamepad1.b) {
             robot.setAlliance(true);
+            robot.deployServo.retract();
         }
     }
 
@@ -105,7 +109,7 @@ public class DriverControls {
         double turn = gamepad1.right_stick_x;
 
         if(robot.driveTrain.isRobotCentric) robot.driveTrain.drive(forward, strafe, turn);
-        else robot.driveTrain.driveFieldCentric(forward, strafe, turn);
+        else robot.driveTrain.driveFieldCentric(forward, strafe, turn, robot.getDriverForward());
     }
 
     /**
@@ -115,6 +119,13 @@ public class DriverControls {
         handleIntake();
         handleFlywheel();
         handleRamp();
+        handleHeadingReset();
+    }
+
+    private void handleHeadingReset(){
+        if(stickyGamepad1.back){
+            robot.driveTrain.resetHeading(robot.getDriverForward());
+        }
     }
 
     private void handleIntake(){
@@ -132,9 +143,14 @@ public class DriverControls {
     private void handleFlywheel(){
         // Right trigger: toggle launching / idle
         if(stickyGamepad1.right_trigger){
-            if(robot.flywheel.getBehavior() == Flywheel.Behavior.LAUNCHING) robot.flywheel.setBehavior(Flywheel.Behavior.IDLE);
-            else robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING);
-        // Left trigger: toggle stopped / idle
+            if(!bangbang){
+                if(robot.flywheel.getBehavior() == Flywheel.Behavior.LAUNCHING) robot.flywheel.setBehavior(Flywheel.Behavior.IDLE);
+                else robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING);
+            }else{
+                if(robot.flywheel.getBehavior() == Flywheel.Behavior.LAUNCHING_BANG_BANG) robot.flywheel.setBehavior(Flywheel.Behavior.IDLE);
+                else robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING_BANG_BANG);
+            }
+            // Left trigger: toggle stopped / idle
         }else if(stickyGamepad1.left_trigger){
             if(robot.flywheel.getBehavior() == Flywheel.Behavior.STOPPED) robot.flywheel.setBehavior(Flywheel.Behavior.IDLE);
             else robot.flywheel.setBehavior(Flywheel.Behavior.STOPPED);

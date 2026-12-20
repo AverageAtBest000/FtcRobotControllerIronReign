@@ -13,12 +13,16 @@ import java.util.Map;
 
 @Config(value = "Bumblebee_DeployServo")
 public class DeployServo implements Subsystem {
-    public static double deployedPosition = 1675.0;
+    public static double deployedPosition = 1240.0;
+    public static double retractedPosition = 1675.0;
     private final LazyServo servo;
-    private boolean deployed = false;
+    private boolean deployed = true;
     public DeployServo(HardwareMap hardwareMap) { servo = new LazyServo(hardwareMap, "deployServo");}
     public void deploy() {
         deployed = true;
+    }
+    public void retract() {
+        deployed = false;
     }
     public boolean isDeployed() {
         return deployed;
@@ -26,7 +30,7 @@ public class DeployServo implements Subsystem {
     @Override
     public void readSensors() {}
     @Override
-    public void calc(Canvas fieldOverlay) {  if (deployed)  servo.setPosition(servoNormalize(deployedPosition));}
+    public void calc(Canvas fieldOverlay) {  servo.setPosition(servoNormalize(deployed ? deployedPosition : retractedPosition));}
     @Override
     public void act() { servo.flush(); }
     @Override
@@ -36,7 +40,7 @@ public class DeployServo implements Subsystem {
     @Override
     public Map<String, Object> getTelemetry(boolean debug) {
         Map<String, Object> telemetry = new LinkedHashMap<>();
-        telemetry.put("State", deployed ? "Deployed" : "Waiting For Play");
+        telemetry.put("State", deployed ? "Up" : "Down");
         return telemetry;
     }
     @Override

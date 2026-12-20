@@ -48,7 +48,7 @@ public class Robot implements TelemetryProvider {
 
     // Configuration
     public static boolean isRedAlliance = true;
-    private boolean driveRobotCentric = true;
+    public static boolean driveRobotCentric = true;
 
     // Starting position configuration
     public enum StartingPosition {
@@ -56,8 +56,8 @@ public class Robot implements TelemetryProvider {
         AUDIENCE,     // Touching audience wall
         CALIBRATION   // Field center facing blue goal
     }
-    private StartingPosition startingPosition = StartingPosition.UNKNOWN;
-    private boolean initialPositionSet = false;
+    private StartingPosition startingPosition = StartingPosition.AUDIENCE;
+    private boolean initialPositionSet = true;
 
     public static final Pose2d CALIBRATION_POSE = new Pose2d(0, 0, 0);
 
@@ -68,7 +68,7 @@ public class Robot implements TelemetryProvider {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
 
-        driveTrain = new DriveTrain(hardwareMap, new Pose2d(0, 0, 0), driveRobotCentric);
+        driveTrain = new DriveTrain(hardwareMap, FieldMap.get(FieldMap.START_AUDIENCE,isRedAlliance).toPose2d(), driveRobotCentric);
         intake = new Intake(hardwareMap);
         flywheel = new Flywheel(hardwareMap);
         ramp = new Ramp(hardwareMap);
@@ -150,6 +150,10 @@ public class Robot implements TelemetryProvider {
         }
 
         return FieldMap.getPose(FieldMap.START_AUDIENCE, isRedAlliance);
+    }
+
+    public double getDriverForward() {
+        return isRedAlliance ? Math.PI / 2 : -Math.PI / 2;
     }
 
     public StartingPosition getStartingPosition() {

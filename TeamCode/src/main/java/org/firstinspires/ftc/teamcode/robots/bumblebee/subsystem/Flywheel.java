@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.robots.bumblebee.util.LazyServo;
 
 import java.util.LinkedHashMap;
@@ -30,7 +31,7 @@ public class Flywheel implements Subsystem {
     public static long SPIN_UP_TIMEOUT_MS = 2000L;
     // Flywheel spins at GOAL_RPM * IDLE_POWER_FRACTION when it is idle
     public static double IDLE_POWER_FRACTION = 0.5;
-    public static double OPEN_POS_TICKS = 1590.0;
+    public static double OPEN_POS_TICKS = 1600.0;
     public static double CLOSE_POS_TICKS = 1520.0;
     private static final double BARE_TICKS_PER_REV = 28.0;
 
@@ -45,6 +46,11 @@ public class Flywheel implements Subsystem {
     private boolean feeding = false;
     private final ElapsedTime feedTimer = new ElapsedTime();
     private final ElapsedTime spinUpTimer = new ElapsedTime();
+
+    private final ElapsedTime bangBangTimer = new ElapsedTime();
+    public static double bangBangTimeDelay_ms = 0.0;
+
+    public static double bangBangDuration = 4;
 
     public static enum Behavior {
         STOPPED,
@@ -61,7 +67,8 @@ public class Flywheel implements Subsystem {
     public static boolean pulse = true;
     public static double pulseOpenTime_ms = 200.0;
     public static double pulseClosedTime_ms = 200.0;
-    public static int maxPulse = 3;
+    public static int maxPulse = 6;
+    public static int waitForPulse = 2;
 
     // ==================== BANG-BANG MODE ====================
     private boolean bangBang = false;
@@ -182,22 +189,34 @@ public class Flywheel implements Subsystem {
         }
     }
 
+
+    private boolean began  = false;
     private void handleLaunchModeBangBang() {
 
+
         ticksPerSecond = (ticksPerRev * GOAL_RPM) / 60.0;
-        if (feeding) {
-            choosePos();
-            // Switch to full power once
-            if (pulseCount >= 1 && !bangBang) {
+
+//        if (feeding) {
+//            choosePos();
+//            // Switch to full power once
+//            if (pulseCount >= waitForPulse && !bangBang) {
+//                flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+//                bangBang = true;
+//            }
+//        }
+
+        if(feeding){
+            gate.setPosition(servoNormalize(OPEN_POS_TICKS));
+            if(bangBangTimer.milliseconds() >= bangBangTimeDelay_ms && !bangBang){
                 flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                 bangBang = true;
             }
         }
 
-        double gatePos = (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
-        gate.setPosition(servoNormalize(gatePos));
+//        double gatePos = (pulseState == PulseState.OPEN) ? OPEN_POS_TICKS : CLOSE_POS_TICKS;
+//        gate.setPosition(servoNormalize(gatePos));
 
-        if (pulseCount >= maxPulse) {
+        if (bangBangTimer.seconds() >= bangBangDuration) {
             endBangBang();
         }
     }
@@ -236,6 +255,7 @@ public class Flywheel implements Subsystem {
             pulseState = PulseState.CLOSED;
             pulseCount = 0;
             pulseTimer.reset();
+            bangBangTimer.reset();
         }
 
         if (behavior != Behavior.LAUNCHING_BANG_BANG && bangBang) {
@@ -260,6 +280,7 @@ public class Flywheel implements Subsystem {
         telemetry.put("Behavior", behavior);
         telemetry.put("Flywheel RPM", currentRPM);
         telemetry.put("Goal RPM", GOAL_RPM);
+        telemetry.put("Current", flywheel.getCurrent(CurrentUnit.AMPS) * 340.0 );;
         telemetry.put(
                 "Motor ticks/s (req/actual)",
                 String.format("%.0f / %.0f", ticksPerSecond, measuredTicksPerSecond));

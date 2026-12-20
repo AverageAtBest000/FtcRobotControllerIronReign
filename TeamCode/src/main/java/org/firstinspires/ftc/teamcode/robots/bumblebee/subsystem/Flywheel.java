@@ -131,8 +131,8 @@ public class Flywheel implements Subsystem {
     @Override
     public void act() {
 
-        if (bangBang) flywheel.setPower(1.0);
-        else flywheel.setVelocity(ticksPerSecond);
+        //if (bangBang) flywheel.setPower(1.0);
+        //else flywheel.setVelocity(ticksPerSecond);
 
         gate.flush();
     }
@@ -156,7 +156,6 @@ public class Flywheel implements Subsystem {
     }
 
     private void handleStoppedMode() {
-
         ticksPerSecond = 0;
         feeding = false;
         gate.setPosition(servoNormalize(CLOSE_POS_TICKS));
@@ -278,9 +277,11 @@ public class Flywheel implements Subsystem {
         Map<String, Object> telemetry = new LinkedHashMap<>();
 
         telemetry.put("Behavior", behavior);
-        telemetry.put("Flywheel RPM", currentRPM);
+        telemetry.put("RPM", currentRPM);
         telemetry.put("Goal RPM", GOAL_RPM);
-        telemetry.put("Current", flywheel.getCurrent(CurrentUnit.AMPS) * 340.0 );;
+        telemetry.put("Current", flywheel.getCurrent(CurrentUnit.AMPS) * 340.0 );
+        telemetry.put("Power", flywheel.getPower() * 2350 );
+        telemetry.put("Ticks Per Second", flywheel.getVelocity());
         telemetry.put(
                 "Motor ticks/s (req/actual)",
                 String.format("%.0f / %.0f", ticksPerSecond, measuredTicksPerSecond));

@@ -140,7 +140,7 @@ public class Intake implements Subsystem {
         telemetry.put("Behavior", behavior);
         telemetry.put("Requested RPM", testPower != 0 && behavior != Behavior.OFF ? "TEST POWER " + testPower : String.format("%.0f", ticksToRpm(motors.getTargetVelocity())));
         telemetry.put("Motor ticks/s (req/actual)", String.format("%.0f / %.0f", motors.getTargetVelocity(), motors.getLeaderVelocity()));
-        telemetry.put("Actual RPM", String.format("%.0f", ticksToRpm(motors.getLeaderVelocity())));
+        telemetry.put("Actual Ticks Per Second", motors.getLeaderVelocity());
         if (motors.hasFollower()) {
             telemetry.put("Follower RPM", String.format("%.0f", ticksToRpm(motors.getFollowerVelocity())));
         }

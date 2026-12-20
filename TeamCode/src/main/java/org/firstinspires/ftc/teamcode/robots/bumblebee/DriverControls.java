@@ -141,20 +141,20 @@ public class DriverControls {
     }
 
     private void handleFlywheel(){
-        // Right trigger: toggle launching / idle
-        if(stickyGamepad1.right_trigger){
-            if(!bangbang){
-                if(robot.flywheel.getBehavior() == Flywheel.Behavior.LAUNCHING) robot.flywheel.setBehavior(Flywheel.Behavior.IDLE);
-                else robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING);
-            }else{
-                if(robot.flywheel.getBehavior() == Flywheel.Behavior.LAUNCHING_BANG_BANG) robot.flywheel.setBehavior(Flywheel.Behavior.IDLE);
-                else robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING_BANG_BANG);
-            }
-            // Left trigger: toggle stopped / idle
-        }else if(stickyGamepad1.left_trigger){
-            if(robot.flywheel.getBehavior() == Flywheel.Behavior.STOPPED) robot.flywheel.setBehavior(Flywheel.Behavior.IDLE);
-            else robot.flywheel.setBehavior(Flywheel.Behavior.STOPPED);
-        }
+//        // Right trigger: toggle launching / idle
+//        if(stickyGamepad1.right_trigger){
+//            if(!bangbang){
+//                if(robot.flywheel.getBehavior() == Flywheel.Behavior.LAUNCHING) robot.flywheel.setBehavior(Flywheel.Behavior.STOPPED);
+//                else robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING);
+//            }else{
+//                if(robot.flywheel.getBehavior() == Flywheel.Behavior.LAUNCHING_BANG_BANG) robot.flywheel.setBehavior(Flywheel.Behavior.STOPPED);
+//                else robot.flywheel.setBehavior(Flywheel.Behavior.LAUNCHING_BANG_BANG);
+//            }
+//            // Left trigger: toggle stopped / idle
+//        }else if(stickyGamepad1.left_trigger){
+//            if(robot.flywheel.getBehavior() == Flywheel.Behavior.STOPPED) robot.flywheel.setBehavior(Flywheel.Behavior.STOPPED);
+//            else robot.flywheel.setBehavior(Flywheel.Behavior.STOPPED);
+//        }
     }
 
     private void handleRamp(){
